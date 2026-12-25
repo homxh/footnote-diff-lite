@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Footnote Diff Lite</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Footnote Diff Lite</h1>
+  <p>Paste two periods of the same 10-Q footnote. See wording changes and a numeric change table with source sentences.</p>
+</header>
+<main>
+  <section class="inputs">
+    <label>Prior period<textarea id="prior" rows="8" placeholder="Paste prior-period footnote text"></textarea></label>
+    <label>Current period<textarea id="current" rows="8" placeholder="Paste current-period footnote text"></textarea></label>
+  </section>
+  <div class="actions">
+    <button id="sample">Load sample</button>
+    <button id="compare" class="primary">Compare</button>
+    <button id="export">Export Markdown</button>
+    <span id="status" role="status"></span>
+  </div>
+  <section>
+    <h2>Wording diff</h2>
+    <div id="diff" class="diff empty">Load the sample or paste two footnotes, then Compare.</div>
+  </section>
+  <section>
+    <h2>Numeric changes</h2>
+    <table id="numbers">
+      <thead><tr><th>Prior</th><th>Current</th><th>Delta</th><th>Change</th><th>Source sentence (current)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+<footer>Zero-build static app. No data leaves your browser.</footer>
+<script src="diff.js"></script>
+<script src="sample.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
