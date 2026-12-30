@@ -15,16 +15,26 @@
 
   function compare() {
     const prior = $("prior").value, current = $("current").value;
+    lastRows = [];
+    $("diff").textContent = "";
+    $("numbers").querySelector("tbody").textContent = "";
     if (!prior.trim() || !current.trim()) {
       $("status").textContent = "Paste both periods first (or Load sample).";
-      return;
+      return false;
     }
-    const parts = FootnoteDiff.diffTokens(prior, current);
+    let parts;
+    try {
+      parts = FootnoteDiff.diffTokens(prior, current);
+      lastRows = FootnoteDiff.pairNumbers(
+        FootnoteDiff.extractNumbers(prior), FootnoteDiff.extractNumbers(current));
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      $("status").textContent = error.message;
+      return false;
+    }
     $("diff").className = "diff";
     $("diff").innerHTML = parts.map((p) =>
       p.type === "same" ? esc(p.text) : `<span class="${p.type}">${esc(p.text)}</span>`).join("");
-    lastRows = FootnoteDiff.pairNumbers(
-      FootnoteDiff.extractNumbers(prior), FootnoteDiff.extractNumbers(current));
     $("numbers").querySelector("tbody").innerHTML = lastRows.map((r) => {
       const pct = r.prior && r.prior.isPercent;
       return `<tr class="${r.changed ? "changed" : ""}">
@@ -35,6 +45,7 @@
         <td>${r.current ? esc(r.current.sentence) : ""}</td></tr>`;
     }).join("");
     $("status").textContent = lastRows.filter((r) => r.changed).length + " numeric changes found.";
+    return true;
   }
 
   $("sample").onclick = () => {
@@ -44,7 +55,7 @@
   };
   $("compare").onclick = compare;
   $("export").onclick = async () => {
-    if (!lastRows.length) compare();
+    if (!compare()) return;
     const lines = ["# Footnote Diff Report", "",
       "| Prior | Current | Delta | Change | Source sentence |",
       "|---|---|---|---|---|"];

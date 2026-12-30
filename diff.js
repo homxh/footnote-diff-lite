@@ -1,12 +1,20 @@
 // Pure functions: no DOM access. Works in browser and Node.
 (function (root) {
+  const MAX_INPUT_LENGTH = 100000;
+  const MAX_DIFF_CELLS = 1000000;
+  function checkedText(text) {
+    const value = String(text || "");
+    if (value.length > MAX_INPUT_LENGTH) throw new RangeError("Each input must be 100,000 characters or fewer.");
+    return value;
+  }
   function tokenize(text) {
-    return String(text || "").split(/(\s+)/).filter((t) => t.length > 0);
+    return checkedText(text).split(/(\s+)/).filter((t) => t.length > 0);
   }
 
   function diffTokens(a, b) {
     const A = tokenize(a), B = tokenize(b);
     const n = A.length, m = B.length;
+    if ((n + 1) * (m + 1) > MAX_DIFF_CELLS) throw new RangeError("Inputs contain too many words to compare. Please shorten them.");
     const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
     for (let i = n - 1; i >= 0; i--)
       for (let j = m - 1; j >= 0; j--)
@@ -23,25 +31,22 @@
     return out;
   }
 
-  function sentences(text) {
-    return String(text || "").replace(/\s+/g, " ").match(/[^.!?]+[.!?]+|\S[^.!?]*$/g) || [];
-  }
-
   function extractNumbers(text) {
-    const re = /\(\$?[\d,]+(?:\.\d+)?%?\)(?:\s?(?:million|billion|thousand))?|\$[\d,]+(?:\.\d+)?(?:\s?(?:million|billion|thousand))?|[\d,]+(?:\.\d+)?\s?%|[\d,]{4,}(?:\.\d+)?/gi;
-    const sents = sentences(text);
+    const re = /\(\s*\$?-?[\d,]+(?:\.\d+)?\s*%?(?:\s*(?:million|billion|thousand))?\s*\)(?:\s*(?:million|billion|thousand))?|-?\$?-?[\d,]+(?:\.\d+)?(?:\s?%|\s*(?:million|billion|thousand))?/gi;
+    const src = checkedText(text).replace(/\s+/g, " ");
+    const sents = Array.from(src.matchAll(/.*?[.!?](?=\s|$)|.+$/g), (m) => ({ text: m[0].trim(), end: m.index + m[0].length }));
     const out = [];
-    let match;
-    const src = String(text || "");
+    let match, sentenceIndex = 0;
     while ((match = re.exec(src)) !== null) {
       const raw = match[0];
-      const negative = raw.startsWith("(");
+      if (!/[($%]/.test(raw) && !/(?:million|billion|thousand)/i.test(raw) && !/^[\d,-]{4,}/.test(raw)) continue;
+      const negative = raw.startsWith("(") || raw.includes("-");
       const isPercent = raw.includes("%");
       const mult = /billion/i.test(raw) ? 1e9 : /million/i.test(raw) ? 1e6 : /thousand/i.test(raw) ? 1e3 : 1;
       const num = parseFloat(raw.replace(/[^0-9.]/g, ""));
       if (!isFinite(num)) continue;
-      const sentence = sents.find((s) => s.includes(raw.replace(/\s+/g, " "))) ||
-        sents.find((s) => s.includes(raw)) || "";
+      while (sentenceIndex < sents.length && match.index >= sents[sentenceIndex].end) sentenceIndex++;
+      const sentence = sents[sentenceIndex]?.text || "";
       out.push({
         raw, value: (negative ? -num : num) * mult, isPercent,
         sentence: sentence.trim(),
