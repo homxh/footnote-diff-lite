@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { diffTokens, extractNumbers, pairNumbers } = require("../diff.js");
+const { execFileSync } = require("node:child_process");
 
 test("extractNumbers parses money, percent, parentheses negatives", () => {
   const nums = extractNumbers("Debt was $1,240.5 million at 5.25%. Charges were ($12.4) million.");
@@ -9,6 +10,37 @@ test("extractNumbers parses money, percent, parentheses negatives", () => {
   assert.strictEqual(nums[1].value, 5.25);
   assert.strictEqual(nums[1].isPercent, true);
   assert.strictEqual(nums[2].value, -12.4e6);
+});
+
+test("negative signs and parentheses preserve units and percentages", () => {
+  const nums = extractNumbers("Losses were -$12 million, $-4 thousand, -5%, ($2 million), and ($3) billion.");
+  assert.deepStrictEqual(nums.map((n) => n.value), [-12e6, -4e3, -5, -2e6, -3e9]);
+  assert.strictEqual(nums[2].isPercent, true);
+});
+
+test("zero percentage base has no relative percentage change", () => {
+  const [row] = pairNumbers(extractNumbers("Rate 0%."), extractNumbers("Rate 5%."));
+  assert.strictEqual(row.delta, 5);
+  assert.strictEqual(row.pctChange, null);
+  assert.strictEqual(row.changed, true);
+});
+
+test("wrapped amounts and decimal amounts retain their actual source sentence", () => {
+  const nums = extractNumbers("Earlier was $1.5 million. Debt was $1,240\nmillion. Again $1.5 million.");
+  assert.deepStrictEqual(nums.map((n) => n.sentence), ["Earlier was $1.5 million.", "Debt was $1,240 million.", "Again $1.5 million."]);
+  assert.strictEqual(nums[1].value, 1240e6);
+});
+
+test("oversized inputs and token matrices fail promptly", () => {
+  execFileSync(process.execPath, ["-e", `
+    const assert = require('node:assert');
+    const { diffTokens, extractNumbers, pairNumbers } = require('./diff.js');
+    assert.throws(() => diffTokens('x'.repeat(100001), 'x'), RangeError);
+    assert.throws(() => extractNumbers('9'.repeat(100001)), RangeError);
+    assert.throws(() => diffTokens('word '.repeat(600), 'word '.repeat(600)), RangeError);
+    assert.deepStrictEqual(extractNumbers('9'.repeat(100000)), []);
+    assert.throws(() => pairNumbers(Array(1000), Array(1000)), RangeError);
+  `], { cwd: require('node:path').join(__dirname, '..'), timeout: 3000 });
 });
 
 test("pairNumbers computes delta and percent change", () => {
@@ -45,6 +77,7 @@ test("removed metric does not get compared with the next metric", () => {
 test("years and dates are excluded from metrics", () => {
   const nums = extractNumbers("As of March 31, 2026, debt was $412 million. On 06/30/2025 it was $400 million. In 2024 it was $390 million.");
   assert.deepStrictEqual(nums.map((n) => n.raw), ["$412 million", "$400 million", "$390 million"]);
+  assert.strictEqual(extractNumbers("Output was 2024 million units in 2024.")[0].value, 2024e6);
 });
 
 test("mixed units are kept separate", () => {

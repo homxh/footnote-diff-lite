@@ -25,5 +25,6 @@ GitHub Pages: Settings → Pages → Deploy from branch `main`, root folder.
 ## Limitations
 
 - Pairing preserves metric order and uses nearby wording; heavily rewritten or reordered footnotes may leave metrics unmatched.
+- Each input is limited to 100,000 characters, and comparisons with more than 1,000,000 token or metric matrix cells must be shortened.
 - Plain-text paste only; no PDF or EDGAR fetching.
 - No data leaves the browser.
