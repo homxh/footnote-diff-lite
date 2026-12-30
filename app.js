@@ -3,6 +3,15 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let lastRows = [];
+  let hasResults = false;
+
+  function clearResults() {
+    lastRows = [];
+    hasResults = false;
+    $("diff").className = "diff empty";
+    $("diff").textContent = "Load the sample or paste two footnotes, then Compare.";
+    $("numbers").querySelector("tbody").innerHTML = "";
+  }
 
   function fmt(v, isPercent) {
     if (v === null || v === undefined) return "—";
@@ -15,9 +24,7 @@
 
   function compare() {
     const prior = $("prior").value, current = $("current").value;
-    lastRows = [];
-    $("diff").textContent = "";
-    $("numbers").querySelector("tbody").textContent = "";
+    clearResults();
     if (!prior.trim() || !current.trim()) {
       $("status").textContent = "Paste both periods first (or Load sample).";
       return false;
@@ -35,6 +42,7 @@
     $("diff").className = "diff";
     $("diff").innerHTML = parts.map((p) =>
       p.type === "same" ? esc(p.text) : `<span class="${p.type}">${esc(p.text)}</span>`).join("");
+    hasResults = true;
     $("numbers").querySelector("tbody").innerHTML = lastRows.map((r) => {
       const pct = r.prior && r.prior.isPercent;
       return `<tr class="${r.changed ? "changed" : ""}">
@@ -54,8 +62,15 @@
     compare();
   };
   $("compare").onclick = compare;
+  for (const id of ["prior", "current"]) $(id).addEventListener("input", () => {
+    clearResults();
+    $("status").textContent = "Inputs changed. Compare to refresh results.";
+  });
   $("export").onclick = async () => {
-    if (!compare()) return;
+    if (!hasResults) {
+      $("status").textContent = "No current results to export. Compare both periods first.";
+      return;
+    }
     const lines = ["# Footnote Diff Report", "",
       "| Prior | Current | Delta | Change | Source sentence |",
       "|---|---|---|---|---|"];
@@ -65,7 +80,11 @@
         `${r.pctChange === null ? "—" : r.pctChange.toFixed(1) + "%"} | ` +
         `${r.current ? r.current.sentence.replace(/\|/g, "\\|") : ""} |`);
     }
-    await navigator.clipboard.writeText(lines.join("\n"));
-    $("status").textContent = "Markdown report copied.";
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      $("status").textContent = "Markdown report copied.";
+    } catch (_error) {
+      $("status").textContent = "Could not copy the report. Check clipboard permission and try again.";
+    }
   };
 })();
