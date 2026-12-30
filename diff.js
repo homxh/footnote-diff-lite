@@ -32,7 +32,7 @@
   }
 
   function extractNumbers(text) {
-    const re = /\(\s*\$?-?[\d,]+(?:\.\d+)?\s*%?(?:\s*(?:million|billion|thousand))?\s*\)(?:\s*(?:million|billion|thousand))?|-?\$?-?[\d,]+(?:\.\d+)?(?:\s?%|\s*(?:million|billion|thousand))?/gi;
+    const re = /\(\s*\$?-?\d+(?:,\d+)*(?:\.\d+)?\s*%?(?:\s*(?:million|billion|thousand))?\s*\)(?:\s*(?:million|billion|thousand))?|-?\$?-?\d+(?:,\d+)*(?:\.\d+)?(?:\s?%|\s*(?:million|billion|thousand))?/gi;
     const src = checkedText(text).replace(/\s+/g, " ");
     const sents = Array.from(src.matchAll(/.*?[.!?](?=\s|$)|.+$/g), (m) => ({ text: m[0].trim(), start: m.index, end: m.index + m[0].length }));
     const out = [];
