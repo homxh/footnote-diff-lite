@@ -18,6 +18,47 @@ test("pairNumbers computes delta and percent change", () => {
   assert.strictEqual(rows[0].changed, true);
 });
 
+test("inserted metric gets its own row without shifting later comparisons", () => {
+  const prior = extractNumbers("Revenue was $100 million. Debt was $200 million.");
+  const current = extractNumbers("Revenue was $120 million. Cash was $50 million. Debt was $180 million.");
+  const rows = pairNumbers(prior, current);
+  assert.deepStrictEqual(rows.map((r) => [r.prior?.raw ?? null, r.current?.raw ?? null]), [
+    ["$100 million", "$120 million"],
+    [null, "$50 million"],
+    ["$200 million", "$180 million"],
+  ]);
+  assert.strictEqual(rows[1].delta, null);
+  assert.strictEqual(rows[2].delta, -20e6);
+});
+
+test("removed metric does not get compared with the next metric", () => {
+  const rows = pairNumbers(
+    extractNumbers("Revenue was $100 million. Cash was $50 million. Debt was $200 million."),
+    extractNumbers("Revenue was $120 million. Debt was $180 million."));
+  assert.deepStrictEqual(rows.map((r) => [r.prior?.raw ?? null, r.current?.raw ?? null]), [
+    ["$100 million", "$120 million"],
+    ["$50 million", null],
+    ["$200 million", "$180 million"],
+  ]);
+});
+
+test("years and dates are excluded from metrics", () => {
+  const nums = extractNumbers("As of March 31, 2026, debt was $412 million. On 06/30/2025 it was $400 million. In 2024 it was $390 million.");
+  assert.deepStrictEqual(nums.map((n) => n.raw), ["$412 million", "$400 million", "$390 million"]);
+});
+
+test("mixed units are kept separate", () => {
+  const prior = extractNumbers("Margin was 5%. Debt was $200 million. Repurchased 2,400,000 shares.");
+  const current = extractNumbers("Debt was $180 million. Margin was 4%. Repurchased 3,100,000 shares.");
+  assert.deepStrictEqual(prior.map((n) => [n.kind, n.unit]), [
+    ["percent", "%"], ["currency", "USD"], ["count", "share"],
+  ]);
+  const rows = pairNumbers(extractNumbers("Margin was 5%. Debt was $200 million."),
+    extractNumbers("Debt was $180 million. Margin was 4%."));
+  assert.ok(rows.every((r) => !r.prior || !r.current || r.prior.unit === r.current.unit));
+  assert.ok(rows.some((r) => r.prior === null || r.current === null));
+});
+
 test("diffTokens marks one changed word", () => {
   const parts = diffTokens("rate was 5 percent", "rate was 4 percent");
   assert.ok(parts.some((p) => p.type === "del" && p.text === "5"));

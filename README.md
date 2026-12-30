@@ -18,12 +18,12 @@ GitHub Pages: Settings → Pages → Deploy from branch `main`, root folder.
 
 ## How it works
 
-- `diff.js` — pure functions: LCS word diff, number extraction (money / percent / parentheses negatives), pairing by order with delta and percent change.
-- `app.js` — UI wiring, HTML-escaped rendering, Markdown export to clipboard.
+- `diff.js` — pure functions: LCS word diff, number extraction with kind and unit metadata, and context-aware metric pairing with delta and percent change.
+- `app.js` — UI wiring, HTML-escaped rendering, and Markdown export to clipboard with stale-result and clipboard-error handling.
 - `sample.js` — synthetic sample pair (fictional company).
 
 ## Limitations
 
-- Numbers pair by order of appearance; reordered footnotes can mispair.
+- Pairing preserves metric order and uses nearby wording; heavily rewritten or reordered footnotes may leave metrics unmatched.
 - Plain-text paste only; no PDF or EDGAR fetching.
 - No data leaves the browser.
