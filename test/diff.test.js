@@ -77,6 +77,8 @@ test("removed metric does not get compared with the next metric", () => {
 test("years and dates are excluded from metrics", () => {
   const nums = extractNumbers("As of March 31, 2026, debt was $412 million. On 06/30/2025 it was $400 million. In 2024 it was $390 million.");
   assert.deepStrictEqual(nums.map((n) => n.raw), ["$412 million", "$400 million", "$390 million"]);
+  const withCommas = extractNumbers("In 2026, revenue was $1,200, up 5%.");
+  assert.deepStrictEqual(withCommas.map((n) => n.raw), ["$1,200", "5%"]);
   assert.strictEqual(extractNumbers("Output was 2024 million units in 2024.")[0].value, 2024e6);
 });
 
